@@ -1,0 +1,156 @@
+{
+  "schemaVersion": 1,
+  "workspace": {
+    "name": "示例工作台",
+    "updatedAt": "2026-11-19T13:00:00+08:00"
+  },
+  "candidates": [
+    {
+      "id": "demo-reading-log",
+      "name": "一页读书记录表",
+      "summary": "用一页记录章节摘录和可执行的读书笔记。市场需求待查。",
+      "source": "虚构示例",
+      "status": "candidate"
+    },
+    {
+      "id": "demo-interview-kit",
+      "name": "面试复盘工作表",
+      "summary": "可扩展为工作簿，等待确认制作范围。",
+      "source": "虚构示例",
+      "status": "deferred"
+    }
+  ],
+  "products": [
+    {
+      "id": "demo-weekly-review",
+      "name": "一页周复盘模板",
+      "summary": "虚构示例 · 一份可打印的周复盘工作表，正在审阅上架物料。",
+      "price": "¥9.90",
+      "stages": {
+        "research": {
+          "status": "skipped",
+          "note": "演示直接从已有原创稿开始。"
+        },
+        "prepare": {
+          "status": "done",
+          "note": "示例中的工作表与填写样例已完成检查。"
+        },
+        "listing": {
+          "status": "review",
+          "note": "等待审阅标题、描述和详情图。"
+        },
+        "publish": {
+          "status": "todo",
+          "note": "发布前另行确认版本和商品字段。"
+        },
+        "delivery": {
+          "status": "todo",
+          "note": "拟在发布前确认交付安排。"
+        }
+      },
+      "assets": [
+        {
+          "kind": "package",
+          "label": "买家成品演示路径",
+          "path": "示例/demo-weekly-review/成品/周复盘模板.pdf"
+        },
+        {
+          "kind": "title",
+          "label": "标题演示路径",
+          "path": "示例/demo-weekly-review/上架/标题.txt"
+        }
+      ],
+      "approvals": [
+        {
+          "stage": "listing",
+          "status": "pending",
+          "scope": "审阅周复盘模板 v1 的上架材料。",
+          "at": ""
+        }
+      ],
+      "history": [
+        {
+          "at": "2026-11-19T12:00:00+08:00",
+          "stage": "prepare",
+          "note": "演示记录：完成资料结构和清单核对。"
+        },
+        {
+          "at": "2026-11-19T13:00:00+08:00",
+          "stage": "listing",
+          "note": "演示记录：整理上架草稿，等待审阅。"
+        }
+      ],
+      "nextAction": "审阅 v1 上架草稿，再确认是否继续发布准备。",
+      "marketplace": {
+        "itemId": "",
+        "status": "unlisted"
+      },
+      "delivery": {
+        "status": "off",
+        "expiresAt": ""
+      }
+    },
+    {
+      "id": "demo-camping-checklist",
+      "name": "周末露营整理清单",
+      "summary": "虚构示例 · 文案已完成。当前宿主无法生成详情图，下一步是补齐图稿。",
+      "price": "¥6.90",
+      "stages": {
+        "research": {
+          "status": "done",
+          "note": "演示记录：确认制作露营装备清单。"
+        },
+        "prepare": {
+          "status": "done",
+          "note": "演示记录：完成打印稿并检查内容与预览。"
+        },
+        "listing": {
+          "status": "blocked",
+          "note": "当前宿主缺少出图能力。已留存六图方案，补齐并核对实图后提交审阅。"
+        },
+        "publish": {
+          "status": "todo",
+          "note": "资料齐全并获确认后再继续。"
+        },
+        "delivery": {
+          "status": "todo",
+          "note": "待确定交付方式。"
+        }
+      },
+      "assets": [
+        {
+          "kind": "package",
+          "label": "清单成品演示路径",
+          "path": "示例/demo-camping-checklist/成品/露营清单.pdf"
+        },
+        {
+          "kind": "other",
+          "label": "六图方案演示路径",
+          "path": "示例/demo-camping-checklist/上架/六图方案.md"
+        }
+      ],
+      "approvals": [],
+      "history": [
+        {
+          "at": "2026-11-19T12:30:00+08:00",
+          "stage": "prepare",
+          "note": "演示记录：生成清单打印稿。"
+        },
+        {
+          "at": "2026-11-19T13:00:00+08:00",
+          "stage": "listing",
+          "note": "演示记录：保存六图方案，等待能出图的宿主接续。"
+        }
+      ],
+      "nextAction": "用已可用的出图能力补齐详情图，再交给用户审阅。",
+      "marketplace": {
+        "itemId": "",
+        "status": "unlisted"
+      },
+      "delivery": {
+        "status": "off",
+        "expiresAt": ""
+      }
+    }
+  ]
+}

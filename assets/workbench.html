@@ -1,0 +1,944 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>闲鱼虚拟资产工作台</title>
+<style>
+:root {
+  font: 15px/1.6 "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  color: #262438; background: #f5f3ed;
+  --paper: #f5f3ed; --surface: #fffcf7; --text: #262438; --muted: #615d6c;
+  --line: #e3ded4; --purple: #413670; --purple-weak: #ece8f7;
+  --amber-weak: #faedd1; --green: #1f624c; --green-weak: #e5f1e8;
+  --red: #8e3836; --red-weak: #f7e4e0;
+  --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 300px; }
+button, input, select { font: inherit; }
+button, select, a.action { cursor: pointer; }
+button { color: inherit; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible {
+  outline: 2px solid #8e71d8; outline-offset: 3px;
+}
+button:disabled { cursor: default; opacity: .55; }
+a { color: var(--purple); }
+h1, h2, h3, p { margin: 0; }
+h1, h2, h3 { line-height: 1.35; }
+h1 { font-size: clamp(1.9rem, 4vw, 3rem); letter-spacing: -.05em; }
+h2 { font-size: 1.2rem; letter-spacing: -.025em; }
+h3 { font-size: 1rem; }
+[hidden] { display: none !important; }
+.muted { color: var(--muted); }
+.small { font-size: .82rem; }
+.mono { font-family: var(--mono); font-size: .8rem; font-variant-numeric: tabular-nums; }
+.one-line { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.wrap { overflow-wrap: anywhere; }
+.layout { display: grid; grid-template-columns: 242px minmax(0, 1fr); min-height: 100vh; }
+.sidebar {
+  position: sticky; top: 0; height: 100vh; padding: 28px 18px 20px; display: flex; flex-direction: column;
+  background: #27213d; color: #faf7ff; border-right: 1px solid #342c50; z-index: 2;
+}
+.brand { display: flex; align-items: center; gap: 11px; min-width: 0; margin: 0 7px 35px; }
+.mark {
+  position: relative; flex: 0 0 37px; height: 37px; border: 1px solid #d9b76e; border-radius: 11px;
+  background: #e7c481; transform: rotate(-6deg); box-shadow: 0 3px 0 #100e20;
+}
+.mark::before, .mark::after {
+  content: ""; position: absolute; left: 9px; width: 16px; height: 9px;
+  border-bottom: 2px solid #302549; border-left: 2px solid #302549; transform: skew(18deg) rotate(-25deg);
+}
+.mark::before { top: 7px; }
+.mark::after { top: 14px; }
+.brand strong, .brand small { display: block; }
+.brand strong { font-size: .96rem; white-space: nowrap; }
+.brand small { font-size: .77rem; color: #c9c0dc; }
+.nav { display: grid; gap: 5px; }
+.nav button {
+  display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 11px 12px;
+  border-radius: 9px; border: 1px solid transparent; color: #ded8ea; background: transparent;
+}
+.nav button:hover { background: #3a3056; }
+.nav button[aria-current="page"] { color: #fff; background: #483965; border-color: #5c4a78; }
+.nav-icon { width: 17px; height: 17px; display: inline-flex; align-items: center; justify-content: center; font-family: var(--mono); color: #e7ce95; }
+.side-foot {
+  margin-top: auto; padding: 14px 7px 0; border-top: 1px solid #514764; color: #ddd6e9;
+  font-size: .81rem; min-width: 0;
+}
+.side-foot strong { display: block; color: #f7f3fc; }
+.stage-dot { display: inline-block; margin-right: 7px; width: 7px; height: 7px; border-radius: 50%; background: #7abb9d; vertical-align: 1px; }
+.main { min-width: 0; padding: 0 clamp(18px, 4vw, 56px) 40px; }
+.topbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 70px;
+  border-bottom: 1px solid var(--line);
+}
+.workspace { display: flex; align-items: center; min-width: 0; gap: 9px; font-size: .85rem; }
+.workspace > span:first-child { color: var(--muted); flex: none; }
+.workspace > strong { min-width: 0; }
+.top-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+.top-actions:empty { display: none; }
+.action {
+  display: inline-flex; justify-content: center; align-items: center; gap: 6px; padding: 8px 12px;
+  line-height: 1.35; border: 1px solid var(--line); border-radius: 8px; background: var(--surface);
+  color: var(--text); text-decoration: none; font-size: .84rem; font-weight: 600; white-space: nowrap;
+}
+.action:hover { background: #efebe2; border-color: #cbc2b8; }
+.action.primary { background: var(--purple); border-color: var(--purple); color: #fff; }
+.action.primary:hover { background: #534687; }
+.action.text { background: transparent; border-color: transparent; color: var(--purple); padding-inline: 4px; }
+.action.text:hover { text-decoration: underline; }
+.page { padding-top: 28px; max-width: 1460px; margin: 0 auto; }
+.page-head { display: flex; justify-content: space-between; align-items: end; gap: 16px; margin-bottom: 18px; }
+.page-head p { margin-top: 7px; }
+.hero {
+  background: #352b53; color: #fff9f1; border-radius: 16px; border: 1px solid #211934;
+  padding: clamp(21px, 4vw, 38px); display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(260px, .88fr); gap: 24px;
+  background-image: repeating-linear-gradient(130deg, transparent, transparent 94px, #ffffff0a 95px, transparent 96px);
+}
+.hero h1 { margin: 8px 0 11px; }
+.hero .muted { color: #dfd6e9; }
+.hero-context { font-size: .83rem; color: #ebd1a4; font-weight: 600; }
+.next-card {
+  min-width: 0; background: #faf0dc; color: #2f2640; border: 1px solid #f2d49f; border-radius: 12px;
+  padding: 17px 18px; display: flex; flex-direction: column; align-items: start; justify-content: center; gap: 9px;
+}
+.next-card h2, .next-card h3 { color: #72521b; font-size: .86rem; }
+.next-card p { font-weight: 650; }
+.metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 14px 0 22px; }
+.metric {
+  display: grid; align-content: start; gap: 2px; text-align: left; cursor: pointer; color: var(--text);
+  background: var(--surface); padding: 13px 16px; border: 1px solid var(--line); border-radius: 11px;
+}
+.metric:hover { border-color: #aea1c4; }
+.metric strong { line-height: 1.2; font-size: 1.75rem; font-variant-numeric: tabular-nums; }
+.metric span { color: var(--muted); font-size: .84rem; }
+.cap { display: flex; justify-content: space-between; gap: 12px; align-items: center; margin-bottom: 12px; }
+.panels { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+.panels + .panels { margin-top: 14px; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; min-width: 0; padding: 16px; }
+.panel > h2 { margin-bottom: 12px; }
+.list { display: grid; gap: 0; }
+.list .line-item + .line-item, .record + .record { border-top: 1px solid var(--line); }
+.line-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 11px; align-items: center; padding: 10px 0; }
+.line-item:first-child { padding-top: 3px; }
+.line-item:last-child { padding-bottom: 3px; }
+.line-item h3 { margin-bottom: 4px; }
+.list button.line-item { width: 100%; text-align: left; border: 0; background: transparent; }
+.list button.line-item:hover h3 { color: var(--purple); text-decoration: underline; }
+.item-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.tag {
+  display: inline-flex; align-items: center; gap: 5px; width: max-content; white-space: nowrap;
+  border-radius: 99px; padding: 2px 8px; background: #eeeae3; color: #514a5c; font-size: .76rem; font-weight: 650;
+}
+.tag::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.tag.doing, .tag.selected, .tag.prepared { color: #4f3c88; background: var(--purple-weak); }
+.tag.review, .tag.pending, .tag.candidate { color: #734900; background: var(--amber-weak); }
+.tag.done, .tag.approved, .tag.live, .tag.verified, .tag.enabled { color: var(--green); background: var(--green-weak); }
+.tag.blocked, .tag.declined { color: var(--red); background: var(--red-weak); }
+.empty { color: var(--muted); background: #f6f2eb; padding: 14px; border: 1px dashed #d5ccbd; border-radius: 8px; font-size: .86rem; }
+.toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.toolbar input, .toolbar select {
+  padding: 8px 10px; min-width: 0; background: var(--surface); border: 1px solid var(--line);
+  border-radius: 8px; color: var(--text); font-size: .9rem;
+}
+.toolbar input { flex: 1; max-width: 340px; }
+.count { color: var(--muted); margin-left: auto; font-size: .85rem; }
+.product-layout { display: grid; grid-template-columns: minmax(185px, 242px) minmax(0, 1fr); align-items: start; gap: 14px; }
+.catalog { display: grid; gap: 6px; padding: 8px; }
+.catalog button {
+  padding: 10px; text-align: left; border: 1px solid transparent; border-radius: 8px; background: transparent; width: 100%;
+  display: grid; gap: 6px;
+}
+.catalog button:hover { background: #f4f0e8; }
+.catalog button[aria-current="true"] { background: var(--purple-weak); border-color: #d9d1ee; color: var(--purple); }
+.catalog strong { line-height: 1.35; }
+.detail { display: grid; gap: 14px; min-width: 0; }
+.detail-header { display: grid; gap: 12px; }
+.detail-header p { margin-top: 4px; }
+.stage-list { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
+.stage {
+  text-align: left; display: grid; align-content: start; justify-items: start; gap: 6px; padding: 9px;
+  border: 1px solid var(--line); border-radius: 8px; background: #f8f5ef;
+}
+.stage:hover { border-color: #b1a4c5; }
+.stage[aria-pressed="true"] { border-color: #8e7cba; background: #f0ebf9; }
+.stage-name { font-size: .86rem; font-weight: 630; }
+.stage-note { margin-top: 11px; padding: 10px 12px; background: #f5f2ed; border-radius: 8px; font-size: .86rem; }
+.detail .next-card { padding: 13px; display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+.detail .next-card > div { flex: 1 1 250px; min-width: 0; }
+.detail .next-card p { font-size: .95rem; }
+.facts { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 1px; }
+.fact { min-width: 0; padding: 9px 11px; border-radius: 8px; border: 1px solid var(--line); }
+.fact > p { margin-top: 3px; }
+.record { display: grid; gap: 4px; padding: 9px 0; }
+.record:first-child { padding-top: 0; }
+.record:last-child { padding-bottom: 0; }
+.record p { font-size: .88rem; }
+.asset-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 9px 0;
+}
+.asset-row + .asset-row { border-top: 1px solid var(--line); }
+.asset-row .action { padding: 6px 9px; }
+.asset-row .buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 5px; }
+.asset-row .path { margin-top: 3px; }
+.notice {
+  margin-top: 13px; border: 1px solid #dfbe7d; background: #fcf0d6; color: #61430e;
+  border-radius: 8px; padding: 9px 12px; font-size: .87rem;
+}
+.notice.error { border-color: #e5afaa; background: var(--red-weak); color: #782d2a; }
+.toast {
+  position: fixed; z-index: 3; inset: auto 20px 20px auto; max-width: calc(100vw - 40px);
+  border: 1px solid #69557c; background: #302647; color: #fff; padding: 10px 14px; border-radius: 9px; box-shadow: 0 8px 30px #2c204c20;
+}
+.copy-dialog { max-width: min(480px, calc(100vw - 32px)); width: 100%; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.copy-dialog::backdrop { background: #26203855; }
+.copy-dialog textarea { width: 100%; margin: 12px 0; padding: 9px; font: inherit; resize: vertical; min-height: 94px; }
+@media (max-width: 1080px) {
+  .layout { grid-template-columns: 192px minmax(0, 1fr); }
+  .sidebar { padding-inline: 12px; }
+  .main { padding-inline: 24px; }
+  .product-layout { grid-template-columns: minmax(150px, 180px) minmax(0, 1fr); }
+}
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidebar { position: static; height: auto; padding: 12px 17px 9px; gap: 9px; border: 0; }
+  .brand { margin: 0; }
+  .brand small { display: none; }
+  .mark { flex-basis: 27px; height: 27px; border-radius: 8px; }
+  .mark::before, .mark::after { left: 6px; width: 11px; height: 6px; }
+  .mark::before { top: 5px; }
+  .mark::after { top: 10px; }
+  .nav { display: flex; gap: 4px; flex-wrap: wrap; }
+  .nav button { width: auto; padding: 6px 9px; gap: 5px; font-size: .84rem; }
+  .nav-icon { display: none; }
+  .side-foot { display: none; }
+  .topbar { min-height: 58px; }
+  .page { padding-top: 19px; }
+}
+@media (max-width: 600px) {
+  .main { padding-inline: 13px; }
+  .topbar { align-items: center; gap: 7px; }
+  .workspace { flex: 1; gap: 5px; }
+  .workspace > span { display: none; }
+  .top-actions { gap: 4px; }
+  .top-actions .action { padding-inline: 8px; }
+  .hero { grid-template-columns: 1fr; gap: 12px; }
+  .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+  .panels, .product-layout { grid-template-columns: 1fr; gap: 9px; }
+  .stage-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .asset-row { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .asset-row .buttons { justify-content: flex-start; }
+  .count { display: none; }
+  .page-head { align-items: start; }
+}
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="mark" aria-hidden="true"></span>
+      <div><strong>闲鱼虚拟资产工作台</strong><small>从选品到交付</small></div>
+    </div>
+    <nav class="nav" aria-label="工作台功能">
+      <button type="button" data-view="overview" aria-current="page"><span class="nav-icon" aria-hidden="true">⌂</span>项目总览</button>
+      <button type="button" data-view="candidates"><span class="nav-icon" aria-hidden="true">◇</span>选品池</button>
+      <button type="button" data-view="products"><span class="nav-icon" aria-hidden="true">≡</span>商品进度</button>
+      <button type="button" data-view="assets"><span class="nav-icon" aria-hidden="true">□</span>资产目录</button>
+    </nav>
+    <div class="side-foot">
+      <strong id="sidebar-source"><span class="stage-dot"></span>本地工作台</strong>
+      <span id="sidebar-date" class="mono"></span>
+    </div>
+  </aside>
+  <main class="main">
+    <header class="topbar">
+      <div class="workspace"><span>工作区 /</span><strong class="one-line" id="workspace-name">闲鱼虚拟资产</strong></div>
+      <div class="top-actions" id="demo-actions"></div>
+    </header>
+    <div id="notice" class="notice" role="status" hidden></div>
+    <div class="page" id="content"></div>
+    <noscript><p class="notice">请在浏览器中启用 JavaScript 以查看工作台。</p></noscript>
+  </main>
+</div>
+<dialog class="copy-dialog" id="copy-dialog" aria-label="复制文本">
+  <form method="dialog">
+    <h2>复制文本</h2>
+    <textarea id="copy-text" aria-label="待复制内容" readonly></textarea>
+    <button class="action">关闭</button>
+  </form>
+</dialog>
+<div class="toast" role="status" id="toast" hidden></div>
+<script type="application/json" id="workspace-data">__WORKSPACE_DATA__</script>
+<script type="application/json" id="demo-data">{"schemaVersion":1,"workspace":{"name":"示例工作台","updatedAt":"2026-11-19T13:00:00+08:00"},"candidates":[{"id":"demo-reading-log","name":"一页读书记录表","summary":"用一页记录章节摘录和可执行的读书笔记。市场需求待查。","source":"虚构示例","status":"candidate"},{"id":"demo-interview-kit","name":"面试复盘工作表","summary":"可扩展为工作簿，等待确认制作范围。","source":"虚构示例","status":"deferred"}],"products":[{"id":"demo-weekly-review","name":"一页周复盘模板","summary":"虚构示例 · 一份可打印的周复盘工作表，正在审阅上架物料。","price":"¥9.90","stages":{"research":{"status":"skipped","note":"演示直接从已有原创稿开始。"},"prepare":{"status":"done","note":"示例中的工作表与填写样例已完成检查。"},"listing":{"status":"review","note":"等待审阅标题、描述和详情图。"},"publish":{"status":"todo","note":"发布前另行确认版本和商品字段。"},"delivery":{"status":"todo","note":"拟在发布前确认交付安排。"}},"assets":[{"kind":"package","label":"买家成品演示路径","path":"示例/demo-weekly-review/成品/周复盘模板.pdf"},{"kind":"title","label":"标题演示路径","path":"示例/demo-weekly-review/上架/标题.txt"}],"approvals":[{"stage":"listing","status":"pending","scope":"审阅周复盘模板 v1 的上架材料。","at":""}],"history":[{"at":"2026-11-19T12:00:00+08:00","stage":"prepare","note":"演示记录：完成资料结构和清单核对。"},{"at":"2026-11-19T13:00:00+08:00","stage":"listing","note":"演示记录：整理上架草稿，等待审阅。"}],"nextAction":"审阅 v1 上架草稿，再确认是否继续发布准备。","marketplace":{"itemId":"","status":"unlisted"},"delivery":{"status":"off","expiresAt":""}},{"id":"demo-camping-checklist","name":"周末露营整理清单","summary":"虚构示例 · 文案已完成。当前宿主无法生成详情图，下一步是补齐图稿。","price":"¥6.90","stages":{"research":{"status":"done","note":"演示记录：确认制作露营装备清单。"},"prepare":{"status":"done","note":"演示记录：完成打印稿并检查内容与预览。"},"listing":{"status":"blocked","note":"当前宿主缺少出图能力。已留存六图方案，补齐并核对实图后提交审阅。"},"publish":{"status":"todo","note":"资料齐全并获确认后再继续。"},"delivery":{"status":"todo","note":"待确定交付方式。"}},"assets":[{"kind":"package","label":"清单成品演示路径","path":"示例/demo-camping-checklist/成品/露营清单.pdf"},{"kind":"other","label":"六图方案演示路径","path":"示例/demo-camping-checklist/上架/六图方案.md"}],"approvals":[],"history":[{"at":"2026-11-19T12:30:00+08:00","stage":"prepare","note":"演示记录：生成清单打印稿。"},{"at":"2026-11-19T13:00:00+08:00","stage":"listing","note":"演示记录：保存六图方案，等待能出图的宿主接续。"}],"nextAction":"用已可用的出图能力补齐详情图，再交给用户审阅。","marketplace":{"itemId":"","status":"unlisted"},"delivery":{"status":"off","expiresAt":""}}]}</script>
+<script>
+"use strict";
+
+const stages = {
+  research: "选品调研",
+  prepare: "资料整理",
+  listing: "上架素材",
+  publish: "上架跟踪",
+  delivery: "发货验收"
+};
+const stageStatuses = {
+  todo: "待开始", doing: "进行中", review: "待确认", blocked: "受阻", done: "已完成", skipped: "已跳过"
+};
+const candidateStatuses = { candidate: "待确认", deferred: "先不做", selected: "已选定" };
+const approvalStatuses = { pending: "待确认", approved: "已确认", declined: "已拒绝" };
+const marketStatuses = { unlisted: "待上架", review: "平台审核中", live: "已上架", unknown: "待核实" };
+const deliveryStatuses = { off: "未开启", prepared: "已准备", enabled: "已启用", verified: "已验证" };
+const assetKinds = {
+  brief: "选品简报", source: "权益凭证", package: "买家成品", title: "商品标题",
+  description: "商品描述", image: "详情图", delivery: "发货材料", other: "其他"
+};
+const timeFormat = new Intl.DateTimeFormat("sv-SE", {
+  timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit"
+});
+
+const emptyState = { schemaVersion: 1, workspace: { name: "我的工作台", updatedAt: "" }, candidates: [], products: [] };
+let state = emptyState;
+let source = "empty";
+let demoState = null;
+let view = "overview";
+let productId = "";
+let stageKey = "";
+let query = "";
+let filter = "";
+let toastTimer;
+
+const content = document.getElementById("content");
+const notice = document.getElementById("notice");
+const demoActions = document.getElementById("demo-actions");
+const demoDismissedKey = "xianyu.workbench.demoCleared.v1:" + location.pathname;
+const navButtons = document.querySelectorAll("[data-view]");
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function button(label, onClick, variant = "") {
+  const control = el("button", "action " + variant, label);
+  control.type = "button";
+  control.addEventListener("click", onClick);
+  return control;
+}
+
+function tag(status, labels) {
+  return el("span", "tag " + status, labels[status]);
+}
+
+function blank(text) {
+  return el("p", "empty", text);
+}
+
+function setNotice(message, error = false) {
+  notice.classList.toggle("error", error);
+  notice.textContent = message;
+  notice.hidden = !message;
+}
+
+function relativeLink(path) {
+  if (typeof path !== "string" || !path || /[\u0000-\u001f\u007f:\\%?#<>|"*]/.test(path)) return null;
+  const parts = path.split("/");
+  if (parts.some(part => !part || part.trim() !== part || part === "." || part === "..")) return null;
+  try {
+    return "./" + parts.map(encodeURIComponent).join("/");
+  } catch {
+    return null;
+  }
+}
+
+function object(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function textFields(record, fields) {
+  return object(record) && fields.every(field => typeof record[field] === "string");
+}
+
+function row(record, fields, nested = []) {
+  return textFields(record, fields) && Object.keys(record).length === fields.length + nested.length &&
+    nested.every(field => Object.hasOwn(record, field));
+}
+
+function oneOf(labels, value) {
+  return typeof value === "string" && Object.hasOwn(labels, value);
+}
+
+function uniqueIds(records) {
+  return records.every(record => record.id.trim() && record.name.trim()) &&
+    new Set(records.map(record => record.id)).size === records.length;
+}
+
+function timeValue(value) {
+  return Date.parse(value.replace(" ", "T"));
+}
+
+function isTimestamp(value) {
+  return /[T ]\d{2}:\d{2}.*(?:Z|[+-]\d{2}:?\d{2})$/i.test(value) && Number.isFinite(timeValue(value));
+}
+
+function displayTime(value) {
+  return isTimestamp(value) ? timeFormat.format(timeValue(value)) : value;
+}
+
+function validate(data) {
+  if (!row(data, [], ["schemaVersion", "workspace", "candidates", "products"]) || data.schemaVersion !== 1) {
+    throw new Error("工作台数据版本无法读取。");
+  }
+  if (!row(data.workspace, ["name", "updatedAt"]) || !data.workspace.name.trim() || !isTimestamp(data.workspace.updatedAt) ||
+      !Array.isArray(data.candidates) || !Array.isArray(data.products)) {
+    throw new Error("工作区、候选或商品字段缺失。");
+  }
+  if (!data.candidates.every(candidate => row(candidate, ["id", "name", "summary", "source", "status"]) &&
+      oneOf(candidateStatuses, candidate.status)) || !uniqueIds(data.candidates)) {
+    throw new Error("选品池条目格式有误，或编号重复。");
+  }
+  for (const product of data.products) {
+    if (!row(product, ["id", "name", "summary", "price", "nextAction"],
+          ["stages", "assets", "approvals", "history", "marketplace", "delivery"]) ||
+        !row(product.stages, [], Object.keys(stages)) || !Object.keys(stages).every(key =>
+          row(product.stages[key], ["status", "note"]) && oneOf(stageStatuses, product.stages[key].status)) ||
+        !Array.isArray(product.assets) || !product.assets.every(asset => row(asset, ["label", "path", "kind"]) &&
+          asset.label.trim() && oneOf(assetKinds, asset.kind) && relativeLink(asset.path)) ||
+        !Array.isArray(product.approvals) || !product.approvals.every(item => row(item, ["scope", "at", "stage", "status"]) &&
+          item.scope.trim() && oneOf(stages, item.stage) && oneOf(approvalStatuses, item.status) &&
+          (item.status === "pending" && !item.at || isTimestamp(item.at))) ||
+        !Array.isArray(product.history) || !product.history.every(item => row(item, ["at", "note", "stage"]) &&
+          item.note.trim() && oneOf(stages, item.stage) && isTimestamp(item.at)) ||
+        !row(product.marketplace, ["itemId", "status"]) || !oneOf(marketStatuses, product.marketplace.status) ||
+        !row(product.delivery, ["expiresAt", "status"]) || !oneOf(deliveryStatuses, product.delivery.status) ||
+        product.delivery.expiresAt && !/^\d{4}-\d{2}-\d{2}$/.test(product.delivery.expiresAt)) {
+      throw new Error("商品、环节、资产路径或交接记录格式有误。");
+    }
+  }
+  if (!uniqueIds(data.products)) throw new Error("商品名称或编号为空，或编号重复。");
+  return data;
+}
+
+function showToast(message) {
+  const toast = document.getElementById("toast");
+  toast.textContent = message;
+  toast.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { toast.hidden = true; }, 2100);
+}
+
+async function copy(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    showToast("已复制");
+  } catch {
+    const dialog = document.getElementById("copy-dialog");
+    const field = document.getElementById("copy-text");
+    field.value = text;
+    dialog.showModal();
+    field.focus();
+    field.select();
+  }
+}
+
+function currentStage(product) {
+  return Object.keys(stages).find(key => !["done", "skipped"].includes(product.stages[key].status));
+}
+
+function productStatus(product) {
+  const key = currentStage(product);
+  return key ? tag(product.stages[key].status, stageStatuses) : tag("done", stageStatuses);
+}
+
+function taskPrompt(product) {
+  if (!product) {
+    if (source === "embedded") {
+      return "请使用 xianyu-digital-ops，沿用我的经营工作区。有工作进度就接续。第一次开工时，请先说明整个流程和我现在要做什么，再问我从哪里开始。等我回答后再动手。";
+    }
+    return "请使用 xianyu-digital-ops 带我从零做第一件闲鱼虚拟资料商品。先介绍你能帮我做什么、完整流程和我现在要准备什么。最后问我从哪里开始，等我回答后再动手。";
+  }
+  const paths = [...new Set(product.assets.map(asset => asset.path))];
+  return [
+    "请用闲鱼虚拟资料 Skill 继续当前工作区。",
+    "工作区：" + state.workspace.name + " · 台账更新时间 " + state.workspace.updatedAt,
+    "商品：" + product.name + "（" + product.id + "）",
+    "下一步：" + product.nextAction,
+    paths.length ? "已登记资产：" + paths.slice(0, 8).join("、") +
+      (paths.length > 8 ? "（其余见台账）" : "") : "",
+    "请先核对最新台账。无法写入原工作区时，按单商品交接返回改动和产物。"
+  ].filter(Boolean).join("\n");
+}
+
+function nextCard(product, isHero = false) {
+  const card = el("div", "next-card");
+  const message = el("div");
+  message.append(el(isHero ? "h2" : "h3", "", "下一步"));
+  let instruction;
+  if (product) instruction = product.nextAction || "查看商品进度与待确认事项。";
+  else if (state.products.length) instruction = "所有商品暂无下一步，或可前往商品进度查看验收记录。";
+  else if (source === "unavailable") instruction = "请让 Agent 核对并重新生成工作台。";
+  else if (source === "empty") instruction = "把开工指令发给装好 Skill 的 Agent。它会先讲清流程，再问你从哪里开始。";
+  else instruction = "让 Agent 调研候选，或从手头已有的资料建立第一件商品。";
+  message.append(el("p", "wrap", instruction));
+  card.append(message);
+  if (source === "empty" || (source === "embedded" && (product?.nextAction || !state.products.length))) {
+    const label = product ? "复制给 Agent" : "复制开工指令";
+    card.append(button(label, () => copy(taskPrompt(product)), "primary"));
+  }
+  return card;
+}
+
+function go(nextView, nextProduct = "", nextStage = "") {
+  view = nextView;
+  query = "";
+  filter = "";
+  if (nextProduct) {
+    productId = nextProduct;
+    stageKey = nextStage;
+  }
+  render();
+  window.scrollTo(0, 0);
+}
+
+function simpleHead(title, subtitle) {
+  const head = el("header", "page-head");
+  const text = el("div");
+  text.append(el("h1", "", title), el("p", "muted wrap", subtitle));
+  head.append(text);
+  return head;
+}
+
+function deliveryReminder(product, now) {
+  const date = product.delivery.expiresAt;
+  if (!date || product.delivery.status === "off") return null;
+  const chinaTime = now + 8 * 60 * 60 * 1000;
+  const today = new Date(chinaTime).toISOString().slice(0, 10);
+  const weekAhead = new Date(chinaTime + 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  if (date > weekAhead) return null;
+  return {
+    product, stage: "delivery",
+    title: "核对发货分享有效期 · " + date,
+    style: date <= today ? "blocked" : "review",
+    label: date < today ? "已过期" : date === today ? "今日到期" : "七天内到期"
+  };
+}
+
+function overview() {
+  const pending = state.products.flatMap(product => product.approvals
+    .filter(item => item.status === "pending")
+    .map(item => ({ product, item })));
+  const upcoming = pending.find(({ product }) => product.nextAction.trim())?.product ||
+    state.products.find(product => product.nextAction.trim());
+  const waiting = state.candidates.filter(candidate => candidate.status === "candidate").length;
+  const assetCount = state.products.reduce((count, product) => count + product.assets.length, 0);
+  const now = Date.now();
+  const reminders = state.products.map(product => deliveryReminder(product, now)).filter(Boolean)
+    .sort((a, b) => a.product.delivery.expiresAt.localeCompare(b.product.delivery.expiresAt));
+  const blocked = state.products.flatMap(product => Object.entries(product.stages)
+    .filter(([, entry]) => entry.status === "blocked")
+    .map(([stage, entry]) => ({
+      product, stage, title: entry.note || product.nextAction || stages[stage], style: "blocked", label: "受阻"
+    })));
+  const actionItems = [...reminders, ...pending.map(({ product, item }) => ({
+    product, stage: item.stage, title: item.scope, style: "pending", label: "待确认"
+  })), ...blocked];
+
+  const hero = el("section", "hero");
+  const title = el("div");
+  const context = upcoming ? upcoming.name + " · " + (stages[currentStage(upcoming)] || "已结项") : state.workspace.name;
+  title.append(el("div", "hero-context wrap", context),
+    el("h1", "", "项目总览"),
+    el("p", "muted wrap", upcoming ? upcoming.summary || "查看当前商品的阶段、资产和交接记录。" : "查看选品、商品进度和每次交接留下的资产。"));
+  hero.append(title, nextCard(upcoming, true));
+  content.append(hero);
+
+  const metrics = el("section", "metrics");
+  metrics.setAttribute("aria-label", "工作区计数");
+  const counters = [
+    [waiting, "待选候选", () => go("candidates")],
+    [state.products.length, "商品", () => go("products")],
+    [pending.length, "待确认事项", () => (pending[0] ? go("products", pending[0].product.id) : go("products"))],
+    [assetCount, "已登记资产", () => go("assets")]
+  ];
+  for (const [number, label, action] of counters) {
+    const control = el("button", "metric");
+    control.type = "button";
+    control.append(el("strong", "", String(number)), el("span", "", label));
+    control.addEventListener("click", action);
+    metrics.append(control);
+  }
+  content.append(metrics);
+
+  const grid = el("div", "panels");
+  const productPanel = el("section", "panel");
+  const cap = el("header", "cap");
+  cap.append(el("h2", "", "商品进度"), button("查看全部 →", () => go("products"), "text"));
+  productPanel.append(cap);
+  const products = el("div", "list");
+  for (const product of state.products.slice(0, 5)) {
+    const row = el("button", "line-item");
+    row.type = "button";
+    row.addEventListener("click", () => go("products", product.id));
+    const label = el("div");
+    const complete = Object.keys(stages).filter(key => ["done", "skipped"].includes(product.stages[key].status)).length;
+    label.append(el("h3", "wrap", product.name),
+      el("p", "muted small", [stages[currentStage(product)] || "流程完成", complete + " / 5 商品环节", product.price].filter(Boolean).join(" · ")));
+    row.append(label, productStatus(product));
+    products.append(row);
+  }
+  productPanel.append(products.childElementCount ? products : blank("还没有商品。确认候选后，或从已有成品起步，商品会出现在这里。"));
+
+  const actionPanel = el("section", "panel");
+  actionPanel.append(el("h2", "", "待处理"));
+  const requests = el("div", "list");
+  for (const item of actionItems) {
+    const row = el("button", "line-item");
+    row.type = "button";
+    row.addEventListener("click", () => go("products", item.product.id, item.stage));
+    const label = el("div");
+    label.append(el("h3", "wrap", item.title || stages[item.stage]),
+      el("p", "muted small wrap", item.product.name + " · " + stages[item.stage]));
+    row.append(label, el("span", "tag " + item.style, item.label));
+    requests.append(row);
+  }
+  actionPanel.append(requests.childElementCount ? requests : blank("目前没有待确认、受阻或临近到期的事项。"));
+  grid.append(productPanel, actionPanel);
+  content.append(grid);
+
+  const events = state.products.flatMap(product => product.history.map(event => ({ product, event })))
+    .sort((a, b) => timeValue(b.event.at) - timeValue(a.event.at));
+  const assets = state.products.flatMap(product => product.assets.map(asset => ({ product, asset })));
+  const extras = el("div", "panels");
+  if (events.length) {
+    const eventsList = el("div", "list");
+    for (const { product, event } of events.slice(0, 3)) {
+      const row = el("button", "line-item");
+      row.type = "button";
+      row.addEventListener("click", () => go("products", product.id));
+      const label = el("div");
+      label.append(el("h3", "wrap", event.note || stages[event.stage]),
+        el("p", "muted small wrap", product.name + " · " + stages[event.stage]));
+      row.append(label, el("span", "muted mono", displayTime(event.at)));
+      eventsList.append(row);
+    }
+    extras.append(titledPanel("最近交接", eventsList));
+  }
+  if (assets.length) {
+    const assetPanel = el("section", "panel");
+    const assetCap = el("header", "cap");
+    assetCap.append(el("h2", "", "资产一览"), button("查看全部 →", () => go("assets"), "text"));
+    assetPanel.append(assetCap, assetList(assets.slice(0, 3), true));
+    extras.append(assetPanel);
+  }
+  if (extras.childElementCount) content.append(extras);
+}
+
+function matches(...values) {
+  const needle = query.trim().toLocaleLowerCase();
+  return !needle || values.some(value => (value || "").toLocaleLowerCase().includes(needle));
+}
+
+function searchToolbar(place, options, update) {
+  const toolbar = el("div", "toolbar");
+  const search = el("input");
+  search.type = "search";
+  search.placeholder = place;
+  search.setAttribute("aria-label", place);
+  search.value = query;
+  search.addEventListener("input", () => { query = search.value; update(); });
+  toolbar.append(search);
+  if (options) {
+    const control = el("select");
+    control.setAttribute("aria-label", "筛选");
+    for (const [value, label] of options) {
+      const opt = el("option", "", label);
+      opt.value = value;
+      control.append(opt);
+    }
+    control.value = filter;
+    control.addEventListener("change", () => { filter = control.value; update(); });
+    toolbar.append(control);
+  }
+  const count = el("span", "count");
+  toolbar.append(count);
+  return { toolbar, count };
+}
+
+function candidatesView() {
+  content.append(simpleHead("选品池", "查找候选、调研来源与选定结果。"));
+  const panel = el("div", "panel list");
+  const { toolbar, count } = searchToolbar("搜索候选或来源", [["", "全部状态"], ...Object.entries(candidateStatuses)], update);
+  content.append(toolbar, panel);
+
+  function update() {
+    const records = state.candidates.filter(item => (!filter || item.status === filter) &&
+      matches(item.name, item.summary, item.source));
+    panel.replaceChildren();
+    count.textContent = records.length + " 个候选";
+    for (const item of records) {
+      const row = el("div", "line-item");
+      const notes = el("div");
+      notes.append(el("h3", "wrap", item.name));
+      if (item.summary) notes.append(el("p", "wrap", item.summary));
+      if (item.source) notes.append(el("p", "muted small wrap", "来源 " + item.source));
+      row.append(notes, tag(item.status, candidateStatuses));
+      panel.append(row);
+    }
+    if (!records.length) panel.append(blank(state.candidates.length ? "没有匹配的候选。" : "请让 Agent 调研类目并登记候选。"));
+  }
+
+  update();
+}
+
+function assetList(assets, showProduct = false) {
+  const list = el("div", "list");
+  for (const { asset, product } of assets) {
+    const row = el("div", "asset-row");
+    const label = el("div");
+    label.append(el("h3", "wrap", asset.label || assetKinds[asset.kind]));
+    const meta = [assetKinds[asset.kind]];
+    if (showProduct) meta.push(product.name);
+    label.append(el("p", "muted small wrap", meta.join(" · ")), el("p", "path muted mono wrap", asset.path));
+    const actions = el("div", "buttons");
+    const href = source === "embedded" ? relativeLink(asset.path) : null;
+    if (href) {
+      const canPreview = /\.(pdf|png|jpe?g|webp|gif|txt|md)$/i.test(asset.path);
+      const link = el("a", "action", canPreview ? "查看" : "下载");
+      link.href = href;
+      if (canPreview) {
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+      } else {
+        link.download = "";
+      }
+      actions.append(link);
+    }
+    if (source === "embedded") actions.append(button("复制路径", () => copy(asset.path)));
+    row.append(label);
+    if (actions.childElementCount) row.append(actions);
+    list.append(row);
+  }
+  return list;
+}
+
+function assetsView() {
+  content.append(simpleHead("资产目录", "查看各商品登记的成品、详情图、文案和交付材料。"));
+  const panel = el("div", "panel");
+  const assets = state.products.flatMap(product => product.assets.map(asset => ({ product, asset })));
+  const { toolbar, count } = searchToolbar("搜索资产、文件名或商品", [["", "全部类型"], ...Object.entries(assetKinds)], update);
+  content.append(toolbar, panel);
+
+  function update() {
+    const records = assets.filter(({ asset, product }) => (!filter || asset.kind === filter) &&
+      matches(asset.label, asset.path, product.name));
+    count.textContent = records.length + " 项资产";
+    panel.replaceChildren(records.length ? assetList(records, true) :
+      blank(assets.length ? "没有匹配的资产。" : "Agent 在商品环节交接后登记的文件会显示在这里。"));
+  }
+
+  update();
+}
+
+function approvalList(items) {
+  const list = el("div");
+  for (const item of items) {
+    const row = el("div", "record");
+    const meta = el("div", "item-meta");
+    meta.append(tag(item.status, approvalStatuses), el("span", "muted small", stages[item.stage]));
+    if (item.at) meta.append(el("span", "muted mono", displayTime(item.at)));
+    row.append(meta, el("p", "wrap", item.scope));
+    list.append(row);
+  }
+  return list;
+}
+
+function historyList(events) {
+  const list = el("div");
+  for (const event of events.slice().reverse()) {
+    const row = el("div", "record");
+    const meta = el("div", "item-meta");
+    meta.append(el("strong", "small", stages[event.stage]), el("span", "muted mono", displayTime(event.at)));
+    row.append(meta, el("p", "wrap", event.note));
+    list.append(row);
+  }
+  return list;
+}
+
+function titledPanel(title, node) {
+  const panel = el("section", "panel");
+  panel.append(el("h2", "", title), node);
+  return panel;
+}
+
+function productDetail(product) {
+  const detail = el("div", "detail");
+  const header = el("header", "panel detail-header");
+  const title = el("div");
+  title.append(el("h2", "wrap", product.name));
+  if (product.summary) title.append(el("p", "muted wrap", product.summary));
+  const meta = el("div", "item-meta");
+  meta.append(productStatus(product), el("span", "muted mono wrap", product.id));
+  if (product.price) meta.append(el("strong", "wrap", product.price));
+  header.append(title, meta);
+  detail.append(header, nextCard(product));
+
+  const panel = el("section", "panel");
+  panel.append(el("h2", "", "流程与交接"));
+  const stepper = el("div", "stage-list");
+  const note = el("div", "stage-note wrap");
+  const stepButtons = new Map();
+  const selectedStage = stageKey || currentStage(product) || "delivery";
+
+  function selectStage(key) {
+    stageKey = key;
+    for (const [step, control] of stepButtons) control.setAttribute("aria-pressed", String(key === step));
+    note.replaceChildren(el("strong", "", stages[key]),
+      el("p", "muted", product.stages[key].note || "这个环节暂无交接说明。"));
+  }
+
+  for (const [key, label] of Object.entries(stages)) {
+    const control = el("button", "stage");
+    control.type = "button";
+    control.append(el("span", "stage-name", label), tag(product.stages[key].status, stageStatuses));
+    control.addEventListener("click", () => selectStage(key));
+    stepButtons.set(key, control);
+    stepper.append(control);
+  }
+  selectStage(selectedStage);
+  panel.append(stepper, note);
+
+  const facts = el("div", "facts");
+  const market = el("div", "fact");
+  market.append(tag(product.marketplace.status, marketStatuses));
+  if (product.marketplace.itemId) market.append(el("p", "muted mono wrap", "商品 ID " + product.marketplace.itemId));
+  const delivery = el("div", "fact");
+  const shipTag = tag(product.delivery.status, deliveryStatuses);
+  shipTag.textContent = "发货 · " + shipTag.textContent;
+  delivery.append(shipTag);
+  if (product.delivery.expiresAt) delivery.append(el("p", "muted mono wrap", "分享有效期 " + product.delivery.expiresAt));
+  facts.append(market, delivery);
+  detail.append(panel, facts);
+  detail.append(titledPanel("确认记录", product.approvals.length
+    ? approvalList(product.approvals) : blank("暂无确认记录。")));
+  detail.append(titledPanel("商品资产", product.assets.length
+    ? assetList(product.assets.map(asset => ({ asset, product }))) : blank("暂无登记的商品资产。")));
+  detail.append(titledPanel("进度记录", product.history.length
+    ? historyList(product.history) : blank("暂无进度记录。")));
+  return detail;
+}
+
+function productsView() {
+  content.append(simpleHead("商品进度", "按商品查看环节、确认记录、资产和发货验收。"));
+  const grid = el("div", "product-layout");
+  const { toolbar, count } = searchToolbar("搜索商品名称、编号", null, update);
+  content.append(toolbar, grid);
+
+  function update() {
+    const records = state.products.filter(item => matches(item.name, item.id, item.summary));
+    count.textContent = records.length + " 件商品";
+    grid.replaceChildren();
+    if (!records.length) {
+      const empty = blank(state.products.length ? "没有匹配的商品。" : "请让 Agent 从已确认候选或已有成品建立商品。");
+      empty.style.gridColumn = "1 / -1";
+      grid.append(empty);
+      return;
+    }
+    const active = records.find(item => item.id === productId) || records[0];
+    if (active.id !== productId) stageKey = "";
+    productId = active.id;
+    const catalog = el("aside", "panel catalog");
+    catalog.setAttribute("aria-label", "商品列表");
+    const controls = new Map();
+    const slot = el("div");
+    for (const product of records) {
+      const control = el("button");
+      control.type = "button";
+      control.append(el("strong", "wrap", product.name), productStatus(product));
+      control.addEventListener("click", () => showProduct(product));
+      controls.set(product.id, control);
+      catalog.append(control);
+    }
+    grid.append(catalog, slot);
+    showProduct(active);
+
+    function showProduct(product) {
+      if (productId !== product.id) stageKey = "";
+      productId = product.id;
+      for (const [id, control] of controls) control.setAttribute("aria-current", String(id === product.id));
+      slot.replaceChildren(productDetail(product));
+    }
+  }
+
+  update();
+}
+
+function render() {
+  document.getElementById("workspace-name").textContent = state.workspace.name;
+  document.getElementById("sidebar-date").textContent = displayTime(state.workspace.updatedAt);
+  document.getElementById("sidebar-source").replaceChildren(el("span", "stage-dot"),
+    document.createTextNode(source === "demo" ? "演示资料" : "本地工作台"));
+  demoActions.replaceChildren();
+  if (source === "demo") demoActions.append(button("清空示例", () => setDemo(false)));
+  else if (demoState && source === "empty") demoActions.append(button("查看示例", () => setDemo(true)));
+  for (const control of navButtons) {
+    if (control.dataset.view === view) control.setAttribute("aria-current", "page");
+    else control.removeAttribute("aria-current");
+  }
+  content.replaceChildren();
+  ({ overview, products: productsView, assets: assetsView, candidates: candidatesView })[view]();
+}
+
+function isDemoDismissed() {
+  try {
+    return localStorage.getItem(demoDismissedKey) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function setDemo(show) {
+  source = show ? "demo" : "empty";
+  state = show ? demoState : emptyState;
+  productId = "";
+  stageKey = "";
+  try {
+    if (show) localStorage.removeItem(demoDismissedKey);
+    else localStorage.setItem(demoDismissedKey, "1");
+  } catch {
+    // The current page still switches views when the browser restricts file storage.
+  }
+  setNotice(show ? "" : "示例已清空。可以从找方向、已有想法或已有资料开始。");
+  go("overview");
+  const heading = content.querySelector("h1");
+  heading.tabIndex = -1;
+  heading.focus({ preventScroll: true });
+}
+
+for (const control of navButtons) control.addEventListener("click", () => go(control.dataset.view));
+
+const embedded = document.getElementById("workspace-data").textContent.trim();
+try {
+  if (embedded && !embedded.startsWith("__")) {
+    state = validate(JSON.parse(embedded));
+    source = "embedded";
+  } else {
+    const demo = document.getElementById("demo-data");
+    if (demo) {
+      demoState = validate(JSON.parse(demo.textContent));
+      if (!isDemoDismissed()) {
+        state = demoState;
+        source = "demo";
+      }
+    }
+  }
+} catch {
+  source = "unavailable";
+  setNotice("工作台数据无法读取。请让 Agent 修复并重新生成工作台。", true);
+}
+render();
+</script>
+</body>
+</html>
